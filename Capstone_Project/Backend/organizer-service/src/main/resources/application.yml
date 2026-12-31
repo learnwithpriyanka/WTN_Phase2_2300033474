@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: OrganizerService
+  config:
+    import: classpath:application-common.yml
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/evently_organizers?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:evently_organizer}
+    password: ${DB_PASSWORD:evently_local_database_change_me}
+server:
+  port: ${ORGANIZER_PORT:4103}

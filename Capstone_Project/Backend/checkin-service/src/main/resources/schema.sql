@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS checkins (
+  id VARCHAR(64) PRIMARY KEY,ticketId VARCHAR(64) NOT NULL UNIQUE,eventId VARCHAR(64) NOT NULL,
+  ticketNumber VARCHAR(30) NOT NULL,attendeeName VARCHAR(100) NOT NULL,attendeeEmail VARCHAR(254) NOT NULL,
+  checkedInBy VARCHAR(64) NOT NULL,checkedInAt VARCHAR(30) NOT NULL,INDEX checkins_event (eventId,checkedInAt)
+) ENGINE=InnoDB;

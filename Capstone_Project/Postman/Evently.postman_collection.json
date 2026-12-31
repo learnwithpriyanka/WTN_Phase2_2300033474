@@ -1,0 +1,1054 @@
+{
+  "info": {
+    "name": "Evently | Technical conference",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run the full collection in order against the local demo with cookies enabled. The first request creates run-scoped identifiers. Each run registers two sample accounts, publishes a sample event, books two sandbox tickets and admits one guest. No actual payment takes place. See Postman/README.md."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:4000/api",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 | Gateway and organizer",
+      "item": [
+        {
+          "name": "Start a new run and check all seven services",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const guid = () => pm.variables.replaceIn('{{$guid}}');",
+                  "const start = Date.now() + 14 * 86400000;",
+                  "pm.variables.set('runId', guid().slice(0,8));",
+                  "pm.variables.set('demoPassword', 'Demo-' + guid());",
+                  "pm.variables.set('bookingKey', guid());",
+                  "pm.variables.set('startsAt', new Date(start).toISOString());",
+                  "pm.variables.set('endsAt', new Date(start + 4 * 3600000).toISOString());",
+                  "pm.variables.set('inboxAttempts', 0);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  const health = pm.response.json();",
+                  "  pm.test('All seven services are ready', () => {",
+                  "    pm.expect(health.status).to.eql('ok');",
+                  "    pm.expect(health.services).to.have.lengthOf(7);",
+                  "    pm.expect(health.services.every(s => s.status === 'ok')).to.be.true;",
+                  "    pm.expect(health.paymentMode).to.eql('sandbox');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register an organizer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"organizer-{{runId}}@example.com\",\n  \"password\": \"{{demoPassword}}\",\n  \"name\": \"Postman Organizer\",\n  \"role\": \"organizer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('Signed in as organizer', () => pm.expect(pm.response.json().user.role).to.eql('organizer'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the authenticated profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('Signed in as organizer', () => pm.expect(pm.response.json().user.role).to.eql('organizer'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save the organizing club",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/organizer/profile",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"organization\": \"Student Tech Club\",\n  \"bio\": \"Student-run technical sessions.\",\n  \"website\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('Club saved', () => pm.expect(pm.response.json().profile.organization).to.eql('Student Tech Club'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Find the Technology category",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/categories"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('Category available', () => pm.expect(pm.response.json().categories.some(c => c.id === 'technology')).to.be.true);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publish a future technical conference",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/events",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Tech Forum {{runId}}\",\n  \"summary\": \"A technology conference for students and community organizers.\",\n  \"description\": \"A demonstration conference with talks on building reliable services and hands-on group activities.\",\n  \"categoryId\": \"technology\",\n  \"location\": \"Bengaluru\",\n  \"venue\": \"Campus Auditorium\",\n  \"address\": \"123 Community Road, Bengaluru\",\n  \"startsAt\": \"{{startsAt}}\",\n  \"endsAt\": \"{{endsAt}}\",\n  \"timezone\": \"Asia/Kolkata\",\n  \"priceCents\": 100000,\n  \"capacity\": 20,\n  \"image\": \"conference\",\n  \"status\": \"published\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  const event = pm.response.json().event;",
+                  "  pm.variables.set('eventId', event.id);",
+                  "  pm.test('Published with 20 seats', () => pm.expect(event).to.include({status:'published', available:20}));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update the venue address",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/events/{{eventId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Tech Forum {{runId}}\",\n  \"summary\": \"A technology conference for students and community organizers.\",\n  \"description\": \"A demonstration conference with talks on building reliable services and hands-on group activities.\",\n  \"categoryId\": \"technology\",\n  \"location\": \"Bengaluru\",\n  \"venue\": \"Campus Auditorium\",\n  \"address\": \"Campus Road, Gate 2, Bengaluru\",\n  \"startsAt\": \"{{startsAt}}\",\n  \"endsAt\": \"{{endsAt}}\",\n  \"timezone\": \"Asia/Kolkata\",\n  \"priceCents\": 100000,\n  \"capacity\": 20,\n  \"image\": \"conference\",\n  \"status\": \"published\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('Updated event', () => pm.expect(pm.response.json().event.address).to.include('Gate 2'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check the organizer’s list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/events/managed"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('Organizer owns the event', () => pm.expect(pm.response.json().events[0].id).to.eql(pm.variables.get('eventId')));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign the organizer out",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  ",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Require a session for bookings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/bookings"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  ",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 | Discovery, booking and sandbox checkout",
+      "item": [
+        {
+          "name": "Search by title and category",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/events?q={{runId}}&category=technology"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('Search finds the event', () => pm.expect(pm.response.json().events.some(e => e.id === pm.variables.get('eventId'))).to.be.true);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register a student",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"attendee-{{runId}}@example.com\",\n  \"password\": \"{{demoPassword}}\",\n  \"name\": \"Postman Student\",\n  \"role\": \"attendee\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('Signed in as attendee', () => pm.expect(pm.response.json().user.role).to.eql('attendee'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Keep organizer reports private",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/organizer/reports/{{eventId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "if (pm.response.code !== 403) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  ",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reserve two tickets",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"quantity\": 2,\n  \"attendeeName\": \"Postman Student\",\n  \"attendeeEmail\": \"attendee-{{runId}}@example.com\",\n  \"idempotencyKey\": \"{{bookingKey}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  const booking = pm.response.json().booking;",
+                  "  pm.variables.set('bookingId', booking.id);",
+                  "  pm.test('Rs 2,000 plus Rs 100 fee, in paise', () => pm.expect(booking).to.include({status:'pending',feeCents:10000,totalCents:210000}));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Repeat the same booking request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"quantity\": 2,\n  \"attendeeName\": \"Postman Student\",\n  \"attendeeEmail\": \"attendee-{{runId}}@example.com\",\n  \"idempotencyKey\": \"{{bookingKey}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('Same booking ID', () => pm.expect(pm.response.json().booking.id).to.eql(pm.variables.get('bookingId')));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Simulate a declined card",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/payments/checkout",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"method\": \"card\",\n  \"outcome\": \"decline\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 402', () => pm.response.to.have.status(402));",
+                  "if (pm.response.code !== 402) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('Expected decline', () => pm.expect(pm.response.json().code).to.eql('PAYMENT_DECLINED'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retry successfully using simulated UPI",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/payments/checkout",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"method\": \"upi\",\n  \"outcome\": \"success\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  const data = pm.response.json();",
+                  "  pm.variables.set('paymentId', data.payment.id);",
+                  "  pm.test('Confirmed sandbox receipt', () => {",
+                  "    pm.expect(data.mode).to.eql('sandbox');",
+                  "    pm.expect(data.payment).to.include({status:'succeeded',amountCents:210000,currency:'INR'});",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Repeat the checkout request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/payments/checkout",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"method\": \"upi\",\n  \"outcome\": \"success\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('No second payment', () => pm.expect(pm.response.json().payment.id).to.eql(pm.variables.get('paymentId')));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retrieve individual QR passes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  const data = pm.response.json();",
+                  "  pm.test('Two distinct PNG passes', () => {",
+                  "    pm.expect(data.booking.status).to.eql('paid');",
+                  "    pm.expect(data.tickets).to.have.lengthOf(2);",
+                  "    pm.expect(data.tickets[0].code).not.to.eql(data.tickets[1].code);",
+                  "    pm.expect(data.tickets.every(t => t.qrCode.startsWith('data:image/png;base64,'))).to.be.true;",
+                  "  });",
+                  "  pm.variables.set('ticketCode', data.tickets[0].code);",
+                  "  pm.variables.set('ticketNumber', data.tickets[0].ticketNumber);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm the remaining capacity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/events/{{eventId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('18 places remaining', () => pm.expect(pm.response.json().event.available).to.eql(18));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receive the Kafka booking notification",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/notifications"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  const inbox = pm.response.json().notifications;",
+                  "  const received = inbox.some(n => n.type === 'booking' && n.link === '/tickets/' + pm.variables.get('bookingId'));",
+                  "  const attempts = Number(pm.variables.get('inboxAttempts')) + 1;",
+                  "  if (!received && attempts < 25) {",
+                  "    pm.variables.set('inboxAttempts', attempts);",
+                  "    setTimeout(() => pm.execution.setNextRequest(pm.info.requestName), 1000);",
+                  "  } else {",
+                  "    pm.test('Booking notification delivered', () => pm.expect(received).to.be.true);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark student notifications read",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/read",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  ",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign the student out",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  ",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 | Admission and reports",
+      "item": [
+        {
+          "name": "Sign back in as the event owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"organizer-{{runId}}@example.com\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('Signed in as organizer', () => pm.expect(pm.response.json().user.role).to.eql('organizer'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admit the first guest by QR content",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/checkins",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"code\": \"EVENTLY:{{ticketCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('Ticket admitted', () => pm.expect(pm.response.json().checkin.ticketNumber).to.eql(pm.variables.get('ticketNumber')));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject reuse of the same printed number",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/checkins",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"code\": \"{{ticketNumber}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "if (pm.response.code !== 409) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('Expected duplicate rejection', () => pm.expect(pm.response.json().code).to.eql('ALREADY_CHECKED_IN'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Count unique entries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/checkins/{{eventId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('One entry only', () => pm.expect(pm.response.json().total).to.eql(1));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the event report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/organizer/reports/{{eventId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('Two tickets, one arrival, 50% attendance', () => {",
+                  "    pm.expect(pm.response.json().stats).to.include({ticketsSold:2,checkedIn:1,attendanceRate:50,revenueCents:200000,feesCents:10000});",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Export attendance CSV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/organizer/export?type=attendance&eventId={{eventId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('CSV includes the admitted pass', () => pm.expect(pm.response.text()).to.include(pm.variables.get('ticketNumber')));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Export bookings CSV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/organizer/export?type=bookings&eventId={{eventId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  pm.test('CSV includes the booking', () => pm.expect(pm.response.text()).to.include(pm.variables.get('bookingId')));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "End the demo session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  ",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm logout",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "if (pm.response.code !== 401) { pm.execution.setNextRequest(null); }",
+                  "else {",
+                  "  ",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

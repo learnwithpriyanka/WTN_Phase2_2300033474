@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: PaymentService
+  config:
+    import: classpath:application-common.yml
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/evently_payments?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:evently_payment}
+    password: ${DB_PASSWORD:evently_local_database_change_me}
+server:
+  port: ${PAYMENT_PORT:4105}

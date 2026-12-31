@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS payments (
+  id VARCHAR(64) PRIMARY KEY,bookingId VARCHAR(64) NOT NULL UNIQUE,userId VARCHAR(64) NOT NULL,
+  amountCents BIGINT NOT NULL,currency VARCHAR(3) NOT NULL,method VARCHAR(20) NOT NULL,
+  status VARCHAR(20) NOT NULL,createdAt VARCHAR(30) NOT NULL,completedAt VARCHAR(30),INDEX payments_user (userId,createdAt)
+) ENGINE=InnoDB;

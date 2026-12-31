@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS organizer_profiles (
+  userId VARCHAR(64) PRIMARY KEY,organization VARCHAR(120) NOT NULL,bio TEXT NOT NULL,website VARCHAR(250) NOT NULL
+) ENGINE=InnoDB;

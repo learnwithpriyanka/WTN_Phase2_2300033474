@@ -1,39 +1,30 @@
 spring:
   application:
-    name: api-gateway
+    name: SpringCloudApiGateway
+  main:
+    web-application-type: reactive
   cloud:
     gateway:
-      discovery:
-        locator:
-          enabled: true
-          lower-case-service-id: true
-      routes:
-        - id: student-service
-          uri: lb://STUDENT-SERVICE
-          predicates:
-            - Path=/api/students/**,/api/auth/**
-        - id: course-service
-          uri: lb://COURSE-SERVICE
-          predicates:
-            - Path=/api/courses/**
-        - id: marks-service
-          uri: lb://MARKS-SERVICE
-          predicates:
-            - Path=/api/marks/**
-      globalcors:
-        cors-configurations:
-          '[/**]':
-            allowedOriginPatterns: "*"
-            allowedMethods: [GET, POST, PUT, DELETE, OPTIONS]
-            allowedHeaders: "*"
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 3000
+            response-timeout: 20s
 server:
-  port: 8080
-eureka:
-  client:
-    service-url:
-      defaultZone: http://localhost:8761/eureka/
+  port: ${GATEWAY_PORT:4000}
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,gateway
+        include: health,info
+app:
+  jwt-secret: ${JWT_SECRET:evently-local-jwt-secret-change-before-any-real-deployment}
+  allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:4000}
+  services:
+    auth: ${AUTH_URL:http://localhost:4101}
+    event: ${EVENT_URL:http://localhost:4102}
+    organizer: ${ORGANIZER_URL:http://localhost:4103}
+    ticket: ${TICKET_URL:http://localhost:4104}
+    payment: ${PAYMENT_URL:http://localhost:4105}
+    checkin: ${CHECKIN_URL:http://localhost:4106}
+    notification: ${NOTIFICATION_URL:http://localhost:4107}

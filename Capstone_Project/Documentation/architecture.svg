@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 870" width="1200" height="870" role="img" aria-labelledby="title description">
+  <title id="title">Evently system architecture</title>
+  <desc id="description">React calls Spring Cloud Gateway over REST. The gateway validates JWTs and routes requests to seven Spring Boot services. Each service owns its MySQL schema. Five services publish committed outbox records to Apache Kafka for NotificationService to process.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#7153d7"/></marker>
+    <marker id="stream" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#177968"/></marker>
+    <path id="sql" d="M781 0H852" stroke="#7153d7" stroke-width="2" marker-end="url(#arrow)"/>
+    <style>
+      text { font-family: 'Segoe UI', Arial, sans-serif; fill: #202b45; }
+      .title { font-size: 33px; font-weight: 700; letter-spacing: -1px; }
+      .label { font-weight: 700; font-size: 13px; letter-spacing: 1.7px; fill: #6040c3; }
+      .name { font-size: 19px; font-weight: 650; }
+      .detail { font-size: 16px; fill: #49556d; }
+      .schema { font: 16px Consolas, 'Courier New', monospace; fill: #3f3681; }
+      .white { fill: white; }
+      .muted { fill: #e6e0ff; }
+      .green { fill: #116b5d; }
+      .panel { fill: white; stroke: #dedfeb; }
+    </style>
+  </defs>
+  <rect width="1200" height="870" fill="#f7f8fc" rx="20"/>
+  <path d="M69 43V79M53 52L85 70M53 70L85 52" fill="none" stroke="#7353e9" stroke-width="7" stroke-linecap="round"/>
+  <text x="104" y="72" class="title">Evently · System architecture</text>
+  <text x="1150" y="67" class="label" text-anchor="end">PROJECT 16   /   EVENT MANAGEMENT</text>
+  <rect x="50" y="106" width="370" height="110" rx="16" class="panel"/>
+  <text x="74" y="138" class="label">BROWSER</text>
+  <text x="74" y="167" class="name">React 19 + TypeScript</text>
+  <text x="74" y="193" class="detail">Student, organizer and admin views</text>
+  <text x="495" y="148" class="label" text-anchor="middle">REST</text>
+  <path d="M429 162H558" stroke="#7153d7" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <text x="495" y="188" class="detail" text-anchor="middle">JWT cookie</text>
+  <rect x="570" y="106" width="580" height="110" rx="16" fill="#5134b4"/>
+  <text x="596" y="138" class="label muted">PUBLIC ENTRY POINT   /   PORT 4000</text>
+  <text x="596" y="167" class="name white">Spring Cloud Gateway</text>
+  <text x="596" y="193" class="detail muted">Serves React · validates JWTs · checks origins · routes requests</text>
+  <path d="M674 216V260" stroke="#7153d7" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <text x="50" y="248" class="detail">Private REST calls coordinate reservations, payment and check-in.</text>
+  <rect x="50" y="268" width="720" height="386" rx="16" class="panel"/>
+  <rect x="864" y="268" width="286" height="386" rx="16" class="panel"/>
+  <text x="74" y="302" class="label">SPRING BOOT   /   JAVA 21</text>
+  <text x="346" y="302" class="label">SERVICE RESPONSIBILITY</text>
+  <text x="817" y="302" text-anchor="middle" class="label">JDBC</text>
+  <text x="888" y="302" class="label">MYSQL 8.4   /   SCHEMAS</text>
+  <path d="M51 320H769 M51 366H769 M51 412H769 M51 458H769 M51 504H769 M51 550H769 M51 596H769 M865 320H1149 M865 366H1149 M865 412H1149 M865 458H1149 M865 504H1149 M865 550H1149 M865 596H1149" stroke="#e6e7f0"/>
+  <g transform="translate(0,343)"><text x="74" y="6" class="name">AuthService</text><text x="346" y="6" class="detail">Accounts, credentials and JWT issuance</text><use href="#sql"/><text x="888" y="6" class="schema">evently_auth</text></g>
+  <g transform="translate(0,389)"><text x="74" y="6" class="name">EventService</text><text x="346" y="6" class="detail">Events, categories and inventory holds</text><use href="#sql"/><text x="888" y="6" class="schema">evently_events</text></g>
+  <g transform="translate(0,435)"><text x="74" y="6" class="name">OrganizerService</text><text x="346" y="6" class="detail">Profiles, sales, attendance and CSV exports</text><use href="#sql"/><text x="888" y="6" class="schema">evently_organizers</text></g>
+  <g transform="translate(0,481)"><text x="74" y="6" class="name">TicketService</text><text x="346" y="6" class="detail">Bookings and individual QR passes</text><use href="#sql"/><text x="888" y="6" class="schema">evently_tickets</text></g>
+  <g transform="translate(0,527)"><text x="74" y="6" class="name">PaymentService</text><text x="346" y="6" class="detail">Sandbox checkout and payment history</text><use href="#sql"/><text x="888" y="6" class="schema">evently_payments</text></g>
+  <g transform="translate(0,573)"><text x="74" y="6" class="name">CheckInService</text><text x="346" y="6" class="detail">Ticket validation and one-time admission</text><use href="#sql"/><text x="888" y="6" class="schema">evently_checkins</text></g>
+  <g transform="translate(0,622)"><text x="74" y="6" class="name">NotificationService</text><text x="346" y="6" class="detail">Kafka consumption and in-app inbox</text><use href="#sql"/><text x="888" y="6" class="schema">evently_notifications</text></g>
+  <text x="50" y="701" class="label green">ASYNCHRONOUS NOTIFICATIONS</text>
+  <rect x="50" y="720" width="375" height="105" rx="15" fill="#e2f4ee"/>
+  <text x="72" y="751" class="name green">Transactional outboxes</text>
+  <text x="72" y="778" class="detail">Auth, event, ticket, payment and check-in</text>
+  <text x="72" y="800" class="detail">services publish committed changes.</text>
+  <path d="M435 772H485" stroke="#177968" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#stream)"/>
+  <rect x="496" y="720" width="225" height="105" rx="15" fill="#166756"/>
+  <text x="608" y="765" class="name white" text-anchor="middle">Apache Kafka</text>
+  <text x="608" y="792" class="detail white" text-anchor="middle">Five event topics</text>
+  <path d="M731 772H781" stroke="#177968" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#stream)"/>
+  <rect x="792" y="720" width="358" height="105" rx="15" fill="#e2f4ee"/>
+  <text x="816" y="751" class="name green">NotificationService</text>
+  <text x="816" y="778" class="detail">A unique event ID prevents duplicate</text>
+  <text x="816" y="800" class="detail">inbox entries on redelivery.</text>
+</svg>

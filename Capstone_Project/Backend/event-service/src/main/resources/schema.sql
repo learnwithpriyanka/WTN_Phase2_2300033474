@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS categories (id VARCHAR(64) PRIMARY KEY,name VARCHAR(40) NOT NULL UNIQUE,color VARCHAR(7) NOT NULL) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS events (
+  id VARCHAR(64) PRIMARY KEY,title VARCHAR(120) NOT NULL,summary VARCHAR(240) NOT NULL,description TEXT NOT NULL,
+  categoryId VARCHAR(64) NOT NULL,organizerId VARCHAR(64) NOT NULL,organizerName VARCHAR(100) NOT NULL,
+  location VARCHAR(100) NOT NULL,venue VARCHAR(150) NOT NULL,address VARCHAR(250) NOT NULL,
+  startsAt VARCHAR(30) NOT NULL,endsAt VARCHAR(30) NOT NULL,timezone VARCHAR(80) NOT NULL,
+  priceCents BIGINT NOT NULL,capacity INT NOT NULL,image VARCHAR(30) NOT NULL,status VARCHAR(20) NOT NULL,
+  featured BOOLEAN NOT NULL DEFAULT FALSE,createdAt VARCHAR(30) NOT NULL,
+  FOREIGN KEY (categoryId) REFERENCES categories(id),INDEX events_search (status,startsAt,categoryId),INDEX events_owner (organizerId)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS reservations (
+  bookingId VARCHAR(64) PRIMARY KEY,eventId VARCHAR(64) NOT NULL,quantity INT NOT NULL,status VARCHAR(20) NOT NULL,expiresAt VARCHAR(30) NOT NULL,
+  FOREIGN KEY (eventId) REFERENCES events(id),INDEX reservations_event (eventId,status)
+) ENGINE=InnoDB;

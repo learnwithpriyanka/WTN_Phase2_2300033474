@@ -1,0 +1,56 @@
+spring:
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:common-schema.sql,classpath:schema.sql
+  datasource:
+    hikari:
+      maximum-pool-size: 8
+      minimum-idle: 1
+      connection-timeout: 10000
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+        delivery.timeout.ms: 15000
+        request.timeout.ms: 5000
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: record
+server:
+  error:
+    include-message: never
+  max-http-request-header-size: 16KB
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+app:
+  jwt-secret: ${JWT_SECRET:evently-local-jwt-secret-change-before-any-real-deployment}
+  internal-secret: ${INTERNAL_SECRET:evently-local-internal-secret-change-before-deployment}
+  seed-demo: ${SEED_DEMO:true}
+  cookie-secure: ${COOKIE_SECURE:false}
+  services:
+    auth: ${AUTH_URL:http://localhost:4101}
+    event: ${EVENT_URL:http://localhost:4102}
+    organizer: ${ORGANIZER_URL:http://localhost:4103}
+    ticket: ${TICKET_URL:http://localhost:4104}
+    payment: ${PAYMENT_URL:http://localhost:4105}
+    checkin: ${CHECKIN_URL:http://localhost:4106}
+    notification: ${NOTIFICATION_URL:http://localhost:4107}

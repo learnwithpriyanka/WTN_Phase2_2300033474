@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: TicketService
+  config:
+    import: classpath:application-common.yml
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/evently_tickets?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:evently_ticket}
+    password: ${DB_PASSWORD:evently_local_database_change_me}
+server:
+  port: ${TICKET_PORT:4104}

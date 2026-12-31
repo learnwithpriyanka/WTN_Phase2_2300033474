@@ -1,0 +1,144 @@
+name: evently-submission
+
+x-environment: &environment
+  DB_HOST: mysql
+  DB_PORT: 3306
+  DB_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env and set DB_PASSWORD}
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (32 bytes minimum)}
+  INTERNAL_SECRET: ${INTERNAL_SECRET:?Set INTERNAL_SECRET in .env}
+  SEED_DEMO: ${SEED_DEMO:-false}
+  COOKIE_SECURE: ${COOKIE_SECURE:-true}
+  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:4000}
+  AUTH_URL: http://auth:4101
+  EVENT_URL: http://event:4102
+  ORGANIZER_URL: http://organizer:4103
+  TICKET_URL: http://ticket:4104
+  PAYMENT_URL: http://payment:4105
+  CHECKIN_URL: http://checkin:4106
+  NOTIFICATION_URL: http://notification:4107
+  JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=65 -XX:InitialRAMPercentage=15
+
+x-service: &service
+  image: evently-submission-spring:1.0.0
+  pull_policy: never
+  restart: unless-stopped
+  init: true
+  mem_limit: 512m
+  networks: [evently]
+  depends_on:
+    mysql:
+      condition: service_healthy
+    kafka:
+      condition: service_healthy
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      EVENTLY_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    ports: ["127.0.0.1:${DB_PORT:-3307}:3306"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./infra/mysql/01-databases.sh:/docker-entrypoint-initdb.d/01-databases.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD="$${MYSQL_ROOT_PASSWORD}" mysql --protocol=tcp -h127.0.0.1 -uroot -e "SELECT 1" >/dev/null 2>&1']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 35s
+    networks: [evently]
+  kafka-storage-init:
+    image: apache/kafka:3.9.1
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["chown 1000:1000 /var/lib/kafka/data"]
+    volumes: [kafka-data:/var/lib/kafka/data]
+    restart: "no"
+    mem_limit: 64m
+    networks: [evently]
+  kafka:
+    image: apache/kafka:3.9.1
+    hostname: kafka
+    restart: unless-stopped
+    depends_on:
+      kafka-storage-init:
+        condition: service_completed_successfully
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    ports: ["127.0.0.1:29092:29092"]
+    volumes: [kafka-data:/var/lib/kafka/data]
+    healthcheck:
+      test: [CMD-SHELL, /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    networks: [evently]
+  gateway:
+    <<: *service
+    # The gateway build creates the shared image for all eight Java processes.
+    build: .
+    environment:
+      <<: *environment
+      SERVICE_NAME: api-gateway
+    ports: ["127.0.0.1:${GATEWAY_PORT:-4000}:4000"]
+    depends_on: [auth, event, organizer, ticket, payment, checkin, notification]
+  auth:
+    <<: *service
+    environment:
+      <<: *environment
+      SERVICE_NAME: auth-service
+  event:
+    <<: *service
+    environment:
+      <<: *environment
+      SERVICE_NAME: event-service
+  organizer:
+    <<: *service
+    environment:
+      <<: *environment
+      SERVICE_NAME: organizer-service
+  ticket:
+    <<: *service
+    environment:
+      <<: *environment
+      SERVICE_NAME: ticket-service
+  payment:
+    <<: *service
+    environment:
+      <<: *environment
+      SERVICE_NAME: payment-service
+  checkin:
+    <<: *service
+    environment:
+      <<: *environment
+      SERVICE_NAME: checkin-service
+  notification:
+    <<: *service
+    environment:
+      <<: *environment
+      SERVICE_NAME: notification-service
+
+networks:
+  evently:
+volumes:
+  mysql-data:
+  kafka-data:

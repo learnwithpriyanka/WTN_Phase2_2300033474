@@ -4,8 +4,8 @@
 
 Day-wise hands-on exercises as per the WTN lab exercise document. Each folder
 has a README (concepts, exercises completed, how to run, expected output) and
-the source code for that day. The same Student Management domain is used
-throughout and is completed end-to-end in `../Capstone_Project/`.
+the source code for that day. The Student Management domain is used throughout the lab exercises.
+Track checklists: `Backend/CHECKLIST.md`, `React/CHECKLIST.md`, `TypeScript-Angular/CHECKLIST.md`.
 
 ## Backend
 | Day | Topic |
