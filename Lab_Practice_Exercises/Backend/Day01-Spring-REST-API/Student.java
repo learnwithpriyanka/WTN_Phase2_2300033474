@@ -1,0 +1,13 @@
+package com.wtn.lab.day01;
+public class Student {
+    private Long studentId; private String studentName; private String department;
+    private String email; private double marks;
+    public Student() {}
+    public Student(Long id,String name,String dept,String email,double marks){
+        this.studentId=id;this.studentName=name;this.department=dept;this.email=email;this.marks=marks;}
+    public Long getStudentId(){return studentId;} public void setStudentId(Long v){studentId=v;}
+    public String getStudentName(){return studentName;} public void setStudentName(String v){studentName=v;}
+    public String getDepartment(){return department;} public void setDepartment(String v){department=v;}
+    public String getEmail(){return email;} public void setEmail(String v){email=v;}
+    public double getMarks(){return marks;} public void setMarks(double v){marks=v;}
+}
